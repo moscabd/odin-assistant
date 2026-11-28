@@ -8,12 +8,13 @@
 # Este script substitui a supervisao s6 por uma inicializacao direta:
 #   1. Garante que /app existe
 #   2. Se rodando como root, ajusta dono de /app para hermes (melhor esforco)
-#   3. Executa o CMD (ex.: "gateway run") diretamente pelo binario do venv,
-#      bypassando o s6-setuidgid do main-wrapper.sh oficial.
+#   3. Faz drop de privilegiios para o usuario hermes (UID 10000) e executa
+#      o CMD (ex.: "gateway run") diretamente pelo binario do venv, sem
+#      s6-setuidgid.
 #
 # A imagem oficial do Hermes (nousresearch/hermes-agent:stable) e preservada
 # como base; apenas o mecanismo de inicializacao do container e alterado, nao
-# o motor Hermes nem o CMD.
+# o motor Hermes nem o CMD. O gateway nao e executado como root.
 set -e
 
 # Garante que /app existe (diretorio persistente montado pela ShardCloud)
@@ -25,7 +26,25 @@ if [ "$(id -u)" = 0 ]; then
     chown hermes:hermes /app 2>/dev/null || true
 fi
 
-# Executa o CMD diretamente pelo binario do Hermes no venv, bypassando o
-# main-wrapper.sh oficial que chamaria s6-setuidgid hermes (bloqueado).
-# O Hermes aceita executar como root (UID 0) — ver main-wrapper.sh guard.
-exec /opt/hermes/.venv/bin/hermes "$@"
+# Caminho do binario Hermes no venv da imagem oficial
+HERMES_BIN="/opt/hermes/.venv/bin/hermes"
+
+# Faz drop de privilegiios para hermes antes de rodar o gateway.
+# O Hermes recusa executar o gateway como root (safer). Tentamos, em ordem:
+# su-exec -> gosu -> setpriv -> runuser.
+if [ "$(id -u)" = 0 ]; then
+    if command -v su-exec >/dev/null 2>&1; then
+        exec su-exec hermes:hermes "$HERMES_BIN" "$@"
+    elif command -v gosu >/dev/null 2>&1; then
+        exec gosu hermes:hermes "$HERMES_BIN" "$@"
+    elif command -v setpriv >/dev/null 2>&1; then
+        exec setpriv --reuid hermes --regid hermes --init-groups "$HERMES_BIN" "$@"
+    elif command -v runuser >/dev/null 2>&1; then
+        exec runuser -u hermes -- "$HERMES_BIN" "$@"
+    else
+        echo "ERRO: nenhum mecanismo de drop de privilegiios encontrado (su-exec/gosu/setpriv/runuser)" >&2
+        exit 1
+    fi
+else
+    exec "$HERMES_BIN" "$@"
+fi

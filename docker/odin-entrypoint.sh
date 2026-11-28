@@ -30,11 +30,14 @@ fi
 # Estrutura de diretorios que o Hermes precisa sob $HERMES_HOME (/app)
 for d in config sessions memories skills cron logs home; do
     mkdir -p "/app/$d" 2>/dev/null || true
-    if [ "$(id -u)" = 0 ]; then
-        chown hermes:hermes "/app/$d" 2>/dev/null || true
-        chmod 0755 "/app/$d" 2>/dev/null || true
-    fi
+    chmod 0777 "/app/$d" 2>/dev/null || true
 done
+
+# Garante que o arquivo de lock do gateway existe antes de iniciar.
+# O Hermes tenta abrir/criar /app/gateway.lock e falha se o arquivo ou o
+# diretorio pai nao estiverem disponiveis.
+touch /app/gateway.lock 2>/dev/null || true
+chmod 0666 /app/gateway.lock 2>/dev/null || true
 
 # Executa o CMD diretamente como root pelo binario Hermes do venv.
 # O Hermes recusa gateway como root a menos que HERMES_ALLOW_ROOT_GATEWAY=1,

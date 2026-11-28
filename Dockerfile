@@ -25,7 +25,22 @@ COPY config/config.yaml.example /opt/hermes/cli-config.yaml.example
 # s6-setuidgid / s6-applyuidgid falham com Operation not permitted).
 # O motor Hermes oficial e preservado: o CMD e executado diretamente pelo
 # binario do venv, sem s6-setuidgid, preservando gateway + Telegram.
-COPY docker/odin-entrypoint.sh /usr/local/bin/odin-entrypoint.sh
+RUN cat > /usr/local/bin/odin-entrypoint.sh << 'ENTRYPOINT'
+#!/bin/sh
+set -e
+
+mkdir -p /app
+
+for d in config sessions memories skills cron logs home; do
+    mkdir -p "/app/$d" 2>/dev/null || true
+    chmod 0777 "/app/$d" 2>/dev/null || true
+done
+
+touch /app/gateway.lock 2>/dev/null || true
+chmod 0666 /app/gateway.lock 2>/dev/null || true
+
+exec /opt/hermes/.venv/bin/hermes "$@"
+ENTRYPOINT
 RUN chmod +x /usr/local/bin/odin-entrypoint.sh
 
 ENTRYPOINT ["/usr/local/bin/odin-entrypoint.sh"]

@@ -30,16 +30,21 @@ tool_loop_guardrails:
   non_interactive_hard_stop_enabled: true
 
 # Primeiro versao: apenas o essencial no Telegram. Sem browser/Chromium,
-# visão, geração de imagem, TTS nem agendamentos (cronjob).
+# visão, geração de imagem, TTS nem execução de comandos arbitrários.
+# Nenhum terminal (execução arbitrária de comandos) nesta primeira versão.
 platform_toolsets:
-  telegram: [terminal, file, web, skills, todo]
+  telegram: [memory, session_search, cronjob, todo, file, web, skills]
 
 agent:
-  max_turns: 500
+  max_turns: 30
 
-memoria:
+# Memória persistente e perfil de usuário (esquema oficial do Hermes).
+memory:
   memory_enabled: true
+  user_profile_enabled: true
   memory_char_limit: 2200
+  user_char_limit: 1375
+  nudge_interval: 10
 
 skills:
   creation_nudge_interval: 15

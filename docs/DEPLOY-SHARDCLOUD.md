@@ -13,46 +13,41 @@ Plano: **Core** (obrigatório para imagens Docker personalizadas).
 
 ## Passo a passo
 
-1. **Versionar o código**
-   ```sh
-   git init
-   git add -A
-   git commit -m "ODIN v0.1.0: base Hermes + ShardCloud"
-   git remote add origin git@github.com:<usuario>/odin-assistant.git
-   git push -u origin main
-   ```
-
-2. **Criar a imagem na ShardCloud**
-   - Painel → Imagens Docker → criar imagem a partir do repositório GitHub.
-   - Selecionar o repositório `odin-assistant` e a branch `main`.
+1. **Importar imagem Docker do GitHub**
+   - Painel ShardCloud → Imagens Docker → criar imagem a partir do repositório GitHub.
+   - Selecionar o repositório `moscabd/odin-assistant` e a branch `main`.
    - Conferir o preview do `Dockerfile` (deve estar na **raiz** do repositório).
    - Iniciar o build; acompanhar os logs até o status "Pronta".
    - Contexto de build: apenas os arquivos do repositório (muito abaixo de 100 MB).
 
-3. **Criar a aplicação a partir da imagem**
+2. **Criar a aplicação a partir da imagem**
    - Painel da imagem → Criar app.
    - Nome: `odin`.
    - RAM: **1 GB** (plano Core oferece 4–8 GB; 1 GB é suficiente para a v1).
-   - Variáveis de ambiente (checklist abaixo).
    - Subdomínio web: **não necessário** — o Telegram usa long polling (sem porta de entrada).
    - Não publicar porta 8642 nem 9119/9120.
+   - Configurar variáveis de ambiente (checklist abaixo).
 
-4. **Primeiro deploy**
+3. **Primeiro deploy**
    - O container inicia com o `ENTRYPOINT` oficial. O bootstrap (`stage2-hook.sh`)
      cria `/app`, ajusta permissões para o usuário `hermes` e semeia `.env`,
      `config.yaml` e `SOUL.md` somente quando ausentes.
    - Variáveis de ambiente do painel substituem/sobrescrevem valores do `.env`.
 
-5. **Conectar o Telegram**
+4. **Conectar o Telegram**
    - Criar o bot com @BotFather e obter o `TELEGRAM_BOT_TOKEN`.
    - Inserir `TELEGRAM_ALLOWED_USERS` com os IDs permitidos (somente esses usuários
      conversam com o ODIN; acesso irrestrito nunca é habilitado).
    - Reiniciar a aplicação para aplicar as variáveis.
 
-6. **Após o push no GitHub**
-   - Vincular o repositório para que cada push na branch `main` inicie um rebuild
-     da imagem. Aplicações em execução continuam na versão atual até um novo deploy
-     ou reinício.
+5. **Verificar persistência após reinicialização**
+   - Enviar uma mensagem pelo Telegram e confirmar que o ODIN responde.
+   - Reiniciar a aplicação no painel da ShardCloud.
+   - Confirmar que sessão, memória, banco SQLite e configurações persistem em `/app`.
+
+6. **Após novos pushes no GitHub**
+   - Cada push na branch `main` inicia o rebuild automático da imagem.
+   - A aplicação em execução continua na versão atual até um novo deploy ou reinício.
 
 ## Checklist de variáveis de ambiente (painel da ShardCloud)
 

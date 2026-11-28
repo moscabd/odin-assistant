@@ -1,0 +1,54 @@
+_config_version: 55
+
+# Banco de dados (sessoes, estado). WAL e o padrao do Hermes, mas e
+# inseguro em sistemas de arquivos que nao sao seguros para gravacao
+# concorrente (montagens de rede, FUSE, bind mounts entre VMs). Em nuvem
+# o tipo do volume persistente de /app nao e conhecido, então usamos DELETE
+# explicitamente: e mais seguro, com custo de desempenho insignificante para
+# um assistente pessoal. Se o volume provar ser um sistema de arquivos local
+# seguro, troque para "wal".
+database:
+  journal_mode: "delete"
+
+# Provedor de IA: Kilo Gateway (provedor nativo "kilocode" do Hermes).
+# Sem modelos locais. A chave vai em KILOCODE_API_KEY (.env ou painel da ShardCloud).
+model:
+  provider: "kilocode"
+  default: "kilo-auto/free"
+  base_url: "https://ai-gateway.kilo.ai/api/v1"
+  # api_key: "${KILOCODE_API_KEY}"  # descomente para definir aqui em vez do .env
+
+providers:
+  kilocode:
+    api_mode: chat_completions
+
+# Trava de loop de ferramentas: hard stop habilitado apenas para sessoes
+# nao interativas (gateway/cron), como recomenda a imagem oficial.
+tool_loop_guardrails:
+  warnings_enabled: true
+  hard_stop_enabled: false
+  non_interactive_hard_stop_enabled: true
+
+# Primeiro versao: apenas o essencial no Telegram. Sem browser/Chromium,
+# visão, geração de imagem, TTS nem agendamentos (cronjob).
+platform_toolsets:
+  telegram: [terminal, file, web, skills, todo]
+
+agent:
+  max_turns: 500
+
+memoria:
+  memory_enabled: true
+  memory_char_limit: 2200
+
+skills:
+  creation_nudge_interval: 15
+
+# Opcional: API server compatível com OpenAI em 127.0.0.1:8642 (loopback,
+# nunca exposto na internet). Necessário apenas se, no futuro, o painel ou
+# clientes externos precisarem alcançar o gateway diretamente.
+# platforms:
+#   api_server:
+#     enabled: true
+#     extra:
+#       key: "<gere com: openssl rand -hex 32>"

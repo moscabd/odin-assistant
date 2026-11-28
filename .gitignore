@@ -1,0 +1,17 @@
+.env
+.env.local
+*.db
+*.db-shm
+*.db-wal
+*.log
+logs/
+sessions/
+memories/
+skills/
+backups/
+*.backup
+__pycache__/
+*.pyc
+.DS_Store
+.vscode/
+.idea/
